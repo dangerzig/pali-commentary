@@ -88,8 +88,18 @@ def main():
 
     total_stats = Counter()
 
+    # Resume support: an output is current only if it is newer than both its
+    # input and the lemmatizer code itself (so a lemmatizer upgrade re-runs
+    # everything, while a restarted run skips the files it already finished).
+    lemmatizer_mtime = (PALI_CANON_SRC / "lemmatize_canon.py").stat().st_mtime
+
     for i, input_path in enumerate(parsed_files):
         output_path = OUTPUT_DIR / input_path.name
+        if (output_path.exists()
+                and output_path.stat().st_mtime > lemmatizer_mtime
+                and output_path.stat().st_mtime > input_path.stat().st_mtime):
+            print(f"  [{i+1}/{len(parsed_files)}] {input_path.name}... up to date, skipped")
+            continue
         print(f"  [{i+1}/{len(parsed_files)}] {input_path.name}...", end='', flush=True)
 
         stats = lemmatize_file(input_path, output_path, lemmatizer)
